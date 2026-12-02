@@ -41,7 +41,8 @@ const experience = [
     details: [
       "Joined client consultations and gave marketing-strategy and web-design recommendations.",
       "Facilitated leadership meetings to keep discussions structured and aligned on business goals.",
-      "Worked on outreach that improved clients' digital presence, contributing to a 30% increase in client engagement.",
+      "Worked on outreach that improved clients' digital presence, contributing to a 30% increase in client engagement (per SBDC reporting data).",
+      "Completed a business-building certification with HOLT.",
     ],
   },
   {
@@ -91,7 +92,7 @@ const experience = [
     role: "Product Development Consultant",
     date: "Jun 2025",
     points: [
-      "Led a 4-person team designing a credit education platform; presented to Experian's B.A.L.L. For Life team.",
+      "Led a 5-person team designing a credit education platform; presented to Experian's B.A.L.L. For Life team.",
     ],
     details: [
       "One-week innovation sprint; the platform was projected to reach 30,000+ underserved users.",
@@ -101,6 +102,21 @@ const experience = [
 ];
 
 const projects = [
+  {
+    id: "phodo",
+    name: "phodo",
+    year: "2026",
+    stack: "SwiftUI · Supabase · iOS",
+    blurb: "One-pic-a-day photo journal for close friends. Solo-built iOS app, in testing with real users on TestFlight.",
+    details: [
+      "Post one photo a day; it becomes a page in your calendar journal, shared with friends, everyone, or just you.",
+      "Friends and everyone feeds in a masonry grid, #tag and @people search, scrapbooks for saved posts, and 12 color themes.",
+      "Supabase backend with Postgres row-level security, photo storage, and an edge function that sends push notifications through APNs.",
+      "Kindness filter on short comments, enforced in the app and on the server.",
+    ],
+    preview: { src: "https://phodo.app" },
+    links: [{ label: "Website", href: "https://phodo.app" }],
+  },
   {
     id: "idle",
     name: "Idle Scholar",
@@ -316,22 +332,21 @@ function Links({ links }) {
   );
 }
 
-function Entry({ title, date, sub, points, blurb, details, children }) {
-  const [open, setOpen] = useState(false);
+function Entry({ title, date, sub, points, blurb, details, open, onToggle, children }) {
   const canExpand = details?.length > 0;
 
   return (
-    <div className={`entry ${open ? "is-open" : ""}`}>
+    <div className={`entry ${canExpand ? "expandable" : ""} ${open ? "is-open" : ""}`}>
       <button
         className="entry-head"
-        onClick={() => canExpand && setOpen(!open)}
+        onClick={canExpand ? onToggle : undefined}
         aria-expanded={canExpand ? open : undefined}
         disabled={!canExpand}
       >
         <span className="entry-top">
           <span className="entry-title">
+            {canExpand && <span className="chevron" aria-hidden="true">›</span>}
             {title}
-            {canExpand && <span className="toggle" aria-hidden="true">{open ? "−" : "+"}</span>}
           </span>
           <span className="date">{date}</span>
         </span>
@@ -347,21 +362,36 @@ function Entry({ title, date, sub, points, blurb, details, children }) {
         </ul>
       )}
 
-      {canExpand && open && (
-        <ul className="details">
-          {details.map((d) => (
-            <li key={d}>{d}</li>
-          ))}
-        </ul>
+      {canExpand && (
+        <div className="collapse" aria-hidden={!open}>
+          <div>
+            <ul className="details">
+              {details.map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
 
-      {children}
+      {children && <div className="entry-actions">{children}</div>}
     </div>
   );
 }
 
+function useAccordion() {
+  const [openKey, setOpenKey] = useState(null);
+  return (key) => ({
+    open: openKey === key,
+    onToggle: () => setOpenKey(openKey === key ? null : key),
+  });
+}
+
 function App() {
   const [openId, setOpenId] = useState(null);
+  const expAcc = useAccordion();
+  const leadAcc = useAccordion();
+  const projAcc = useAccordion();
   const open = projects.find((p) => p.id === openId);
 
   return (
@@ -386,13 +416,12 @@ function App() {
 
         <p className="about">
           I build software people enjoy using, from the interface down to the APIs behind it.
-          <span className="hint"> Click any + to see more.</span>
         </p>
 
         <section>
           <h2>Experience</h2>
           {experience.map((job) => (
-            <Entry key={job.org} title={job.org} date={job.date} sub={job.role} points={job.points} details={job.details}>
+            <Entry key={job.org} title={job.org} date={job.date} sub={job.role} points={job.points} details={job.details} {...expAcc(job.org)}>
               {job.project && (
                 <span className="links">
                   <button className="inline-link" onClick={() => setOpenId(job.project)}>
@@ -407,7 +436,7 @@ function App() {
         <section>
           <h2>Leadership</h2>
           {leadership.map((l) => (
-            <Entry key={l.org} title={l.org} date={l.date} sub={l.role} points={l.points} details={l.details} />
+            <Entry key={l.org} title={l.org} date={l.date} sub={l.role} points={l.points} details={l.details} {...leadAcc(l.org)} />
           ))}
         </section>
 
@@ -416,7 +445,7 @@ function App() {
           {projects
             .filter((p) => !p.hidden)
             .map((p) => (
-              <Entry key={p.id} title={p.name} date={p.year} sub={p.stack} blurb={p.blurb} details={p.details}>
+              <Entry key={p.id} title={p.name} date={p.year} sub={p.stack} blurb={p.blurb} details={p.details} {...projAcc(p.id)}>
                 <span className="links">
                   {(p.preview || p.media) && (
                     <button className="inline-link" onClick={() => setOpenId(p.id)}>

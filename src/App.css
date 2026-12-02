@@ -128,11 +128,6 @@ h2 {
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
-}
-
-.entry-head:disabled {
-  cursor: default;
 }
 
 .entry-head .entry-top,
@@ -140,31 +135,56 @@ h2 {
   display: flex;
 }
 
-.toggle {
-  display: inline-block;
-  width: 1.1rem;
-  margin-left: 0.5rem;
-  color: var(--muted);
-  transition: color 0.15s;
+.expandable .entry-head {
+  cursor: pointer;
 }
 
-.entry-head:not(:disabled):hover .entry-title,
-.entry-head:not(:disabled):hover .toggle,
-.is-open .toggle {
+.chevron {
+  display: inline-block;
+  width: 0.9rem;
+  margin-left: -0.9rem;
+  color: var(--muted);
+  transition: transform 0.2s ease, color 0.15s;
+}
+
+.expandable .entry-head:hover .entry-title,
+.expandable .entry-head:hover .chevron,
+.is-open .entry-title,
+.is-open .chevron {
   color: var(--accent);
 }
 
-.details {
-  margin-top: 0.4rem;
-  padding: 0.5rem 0 0.5rem 1.6rem;
-  border-left: 1px solid #3b2a4d;
-  color: #c9ccd3;
-  animation: reveal 0.18s ease-out;
+.is-open .chevron {
+  transform: rotate(90deg);
 }
 
-@keyframes reveal {
-  from { opacity: 0; transform: translateY(-3px); }
-  to { opacity: 1; transform: none; }
+.collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.25s ease;
+}
+
+.collapse > div {
+  overflow: hidden;
+}
+
+.is-open .collapse {
+  grid-template-rows: 1fr;
+}
+
+.details {
+  margin-top: 0.15rem;
+  color: #b4b8c0;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.is-open .details {
+  opacity: 1;
+}
+
+.entry-actions {
+  margin-top: 0.35rem;
 }
 
 .hint {
