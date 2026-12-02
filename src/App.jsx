@@ -107,12 +107,12 @@ const projects = [
     name: "phodo",
     year: "2026",
     stack: "SwiftUI · Supabase · iOS",
-    blurb: "One-pic-a-day photo journal for close friends. Solo-built iOS app, in testing with real users on TestFlight.",
+    blurb: "One-photo-a-day photo journal app for close friends. Solo project, 9 builds shipped to testers on TestFlight for iPhone and iPad.",
     details: [
-      "Post one photo a day; it becomes a page in your calendar journal, shared with friends, everyone, or just you.",
-      "Friends and everyone feeds in a masonry grid, #tag and @people search, scrapbooks for saved posts, and 12 color themes.",
-      "Supabase backend with Postgres row-level security, photo storage, and an edge function that sends push notifications through APNs.",
-      "Kindness filter on short comments, enforced in the app and on the server.",
+      "Designed and built a one-photo-a-day social app for close friends: feeds, friend requests, comments, scrapbooks, push notifications, and 12 color themes.",
+      "Built the backend on Supabase (Postgres with row-level security, photo storage, an edge function sending push notifications through Apple's push service), with content moderation on both the app and the server.",
+      "Shipped 9 builds to testers through TestFlight; supports iPhone and iPad.",
+      "Created an original hand-drawn notebook visual style with a centralized theme system and reusable custom components.",
     ],
     preview: { src: "https://phodo.app" },
     links: [{ label: "Website", href: "https://phodo.app" }],
@@ -298,19 +298,30 @@ function ProjectModal({ project, onClose }) {
           </div>
         )}
 
-        {project.media && (
-          <div className="media-grid">
-            {project.media.map((m) => (
-              <figure key={m.caption}>
-                <img src={m.src} alt={m.caption} />
-                <figcaption>{m.caption}</figcaption>
-              </figure>
-            ))}
-          </div>
-        )}
-
         <Links links={project.links} />
       </div>
+    </div>
+  );
+}
+
+function Lightbox({ photo, onClose }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <figure className="lightbox" onClick={(e) => e.stopPropagation()}>
+        <img src={photo.src} alt={photo.caption} />
+        <figcaption>
+          {photo.caption}
+          <button className="modal-close" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </figcaption>
+      </figure>
     </div>
   );
 }
@@ -332,8 +343,8 @@ function Links({ links }) {
   );
 }
 
-function Entry({ title, date, sub, points, blurb, details, open, onToggle, children }) {
-  const canExpand = details?.length > 0;
+function Entry({ title, date, sub, points, blurb, details, media, onPhoto, open, onToggle, children }) {
+  const canExpand = details?.length > 0 || media?.length > 0;
 
   return (
     <div className={`entry ${canExpand ? "expandable" : ""} ${open ? "is-open" : ""}`}>
@@ -365,11 +376,22 @@ function Entry({ title, date, sub, points, blurb, details, open, onToggle, child
       {canExpand && (
         <div className="collapse" aria-hidden={!open}>
           <div>
-            <ul className="details">
-              {details.map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-            </ul>
+            {details?.length > 0 && (
+              <ul className="details">
+                {details.map((d) => (
+                  <li key={d}>{d}</li>
+                ))}
+              </ul>
+            )}
+            {media?.length > 0 && (
+              <div className="thumbs">
+                {media.map((m) => (
+                  <button key={m.caption} className="thumb" onClick={() => onPhoto(m)} tabIndex={open ? 0 : -1}>
+                    <img src={m.src} alt={m.caption} loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -389,6 +411,7 @@ function useAccordion() {
 
 function App() {
   const [openId, setOpenId] = useState(null);
+  const [photo, setPhoto] = useState(null);
   const expAcc = useAccordion();
   const leadAcc = useAccordion();
   const projAcc = useAccordion();
@@ -420,17 +443,24 @@ function App() {
 
         <section>
           <h2>Experience</h2>
-          {experience.map((job) => (
-            <Entry key={job.org} title={job.org} date={job.date} sub={job.role} points={job.points} details={job.details} {...expAcc(job.org)}>
-              {job.project && (
-                <span className="links">
-                  <button className="inline-link" onClick={() => setOpenId(job.project)}>
-                    Photos →
-                  </button>
-                </span>
-              )}
-            </Entry>
-          ))}
+          {experience.map((job) => {
+            const linked = projects.find((p) => p.id === job.project);
+            return (
+              <Entry
+                key={job.org}
+                title={job.org}
+                date={job.date}
+                sub={job.role}
+                points={job.points}
+                details={job.details}
+                media={linked?.media}
+                onPhoto={setPhoto}
+                {...expAcc(job.org)}
+              >
+                {linked?.links && <Links links={linked.links} />}
+              </Entry>
+            );
+          })}
         </section>
 
         <section>
@@ -445,11 +475,11 @@ function App() {
           {projects
             .filter((p) => !p.hidden)
             .map((p) => (
-              <Entry key={p.id} title={p.name} date={p.year} sub={p.stack} blurb={p.blurb} details={p.details} {...projAcc(p.id)}>
+              <Entry key={p.id} title={p.name} date={p.year} sub={p.stack} blurb={p.blurb} details={p.details} media={p.media} onPhoto={setPhoto} {...projAcc(p.id)}>
                 <span className="links">
-                  {(p.preview || p.media) && (
+                  {p.preview && (
                     <button className="inline-link" onClick={() => setOpenId(p.id)}>
-                      {p.preview ? "Preview" : "Photos"} →
+                      Preview →
                     </button>
                   )}
                   <Links links={p.links} />
@@ -493,6 +523,7 @@ function App() {
       </div>
 
       {open && <ProjectModal project={open} onClose={() => setOpenId(null)} />}
+      {photo && <Lightbox photo={photo} onClose={() => setPhoto(null)} />}
     </div>
   );
 }
