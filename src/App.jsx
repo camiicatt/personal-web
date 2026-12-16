@@ -419,7 +419,20 @@ function App() {
 
   return (
     <div className="page">
-      <div className="left-panel">
+      <div className="background" aria-hidden="true">
+        <Dither
+          waveColor={[0.4, 0.2, 0.4]}
+          disableAnimation={false}
+          enableMouseInteraction={true}
+          mouseRadius={0.3}
+          colorNum={4}
+          waveAmplitude={0.3}
+          waveFrequency={3}
+          waveSpeed={0.05}
+        />
+      </div>
+
+      <div className="content">
         <header className="header">
           <img className="portrait" src={camipxel} alt="Pixel portrait of Camille with her cats" />
           <div>
@@ -509,18 +522,6 @@ function App() {
         </section>
       </div>
 
-      <div className="right-panel">
-        <Dither
-          waveColor={[0.4, 0.2, 0.4]}
-          disableAnimation={false}
-          enableMouseInteraction={true}
-          mouseRadius={0.3}
-          colorNum={4}
-          waveAmplitude={0.3}
-          waveFrequency={3}
-          waveSpeed={0.05}
-        />
-      </div>
 
       {open && <ProjectModal project={open} onClose={() => setOpenId(null)} />}
       {photo && <Lightbox photo={photo} onClose={() => setPhoto(null)} />}
